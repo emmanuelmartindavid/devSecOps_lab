@@ -86,3 +86,7 @@ docker run -p 8000:8000 devsecops-lab
 - Se ejecuta la API con un **usuario no root** (`appuser`)
 - Las dependencias estan **pinned** con versiones especificas para evitar vulnerabilidades
 - El pipeline falla si se detectan vulnerabilidades CRITICAL o HIGH en la imagen Docker
+
+## SecureOps persistence (phase 2)
+
+Local PostgreSQL demo: set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (URL format: `postgresql+psycopg://secureops:<url-encoded-password>@db:5432/secureops`), then run `docker compose up --build`. Compose applies Alembic migrations before starting the API. For local development without Compose, SQLite is the default; run `alembic upgrade head`. Run `pytest app/ -v` for regression and SQLite migration tests. PostgreSQL integration verification is still required. No incident API or authentication is exposed yet. See [roadmap](docs/roadmap.md).

@@ -6,10 +6,11 @@ from os import getenv
 class Settings:
     app_name: str = "SecureOps"
     environment: str = "development"
+    database_url: str = "sqlite:///./secureops.db"
 
     @classmethod
     def from_env(cls) -> "Settings":
         environment = getenv("SECUREOPS_ENV", "development")
         if environment not in {"development", "test", "production"}:
             raise ValueError("Invalid SECUREOPS_ENV")
-        return cls(environment=environment)
+        return cls(environment=environment, database_url=getenv("DATABASE_URL", "sqlite:///./secureops.db"))
