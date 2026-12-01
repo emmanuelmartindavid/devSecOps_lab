@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
 from .auth import router as auth_router
-from .db import create_session_factory
 from .config import Settings
+from .db import create_session_factory
 from .routes import router
 
 
