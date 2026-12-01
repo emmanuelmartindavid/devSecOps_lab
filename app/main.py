@@ -5,6 +5,7 @@ from .config import Settings
 from .db import create_session_factory
 from .incidents import router as incidents_router
 from .routes import router
+from .webhooks import router as webhook_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -15,6 +16,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(router)
     application.include_router(auth_router)
     application.include_router(incidents_router)
+    application.include_router(webhook_router)
     return application
 
 
