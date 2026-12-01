@@ -1,4 +1,6 @@
-from datetime import datetime, timedelta, timezone
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,7 +13,7 @@ from .models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 password_hasher = PasswordHash.recommended()
-dummy_hash = password_hasher.hash("unused-placeholder")
+dummy_hash = password_hasher.hash(secrets.token_urlsafe(32))
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -39,7 +41,7 @@ def login(data: LoginRequest, request: Request):
         valid = password_hasher.verify(data.password, user.password_hash if user else dummy_hash)
         if not user or not valid:
             raise unauthorized()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         token = jwt.encode(
             {"sub": str(user.id), "iat": now, "exp": now + timedelta(minutes=30),
              "iss": "secureops", "aud": "secureops-api"},
@@ -49,7 +51,7 @@ def login(data: LoginRequest, request: Request):
 
 
 def current_user(
-    request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)
+    request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ):
     key = signing_key(request)
     if credentials is None:
@@ -71,7 +73,7 @@ def current_user(
 
 
 def require_roles(*roles: str):
-    def authorize(user: User = Depends(current_user)):
+    def authorize(user: Annotated[User, Depends(current_user)]):
         if user.role not in roles:
             raise HTTPException(403, "Insufficient permissions")
         return user
@@ -84,5 +86,5 @@ def me(user: User = Depends(current_user)):
 
 
 @router.get("/admin")
-def admin(user: User = Depends(require_roles("admin"))):
+def admin(user: Annotated[User, Depends(require_roles("admin"))]):
     return {"role": user.role}
