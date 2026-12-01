@@ -1,36 +1,17 @@
-FROM python:3.11-slim-bookworm AS builder
+FROM python:3.11-alpine AS builder
 
 WORKDIR /build
-
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel==0.46.2 jaraco.context==6.1.0
-
+RUN apk upgrade --no-cache
 COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir --upgrade pip setuptools && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
-FROM python:3.11-slim-bookworm
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
+FROM python:3.11-alpine
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
-
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel==0.46.2 jaraco.context==6.1.0
-
-COPY --from=builder /install /usr/local
-
-# Upgrade packaging tools after copying dependencies to avoid restoring old versions.
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
-    python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' && \
-    python -m ensurepip --version && \
-    find /usr/local/lib/python3.11/ensurepip/_bundled -name 'setuptools-*.whl' -delete
-
+RUN apk upgrade --no-cache && python -m pip install --no-cache-dir --upgrade setuptools && rm -rf /usr/local/lib/python3.11/ensurepip
+COPY --from=builder /opt/venv /opt/venv
 COPY . .
-
-RUN useradd --create-home appuser && \
-    chown -R appuser:appuser /app
-
+RUN addgroup -S appuser && adduser -S -G appuser appuser && chown -R appuser:appuser /app
 USER appuser
-
 EXPOSE 8000
-
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
