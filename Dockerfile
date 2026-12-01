@@ -10,6 +10,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 RUN apk upgrade --no-cache && python -m pip install --no-cache-dir --upgrade setuptools && rm -rf /usr/local/lib/python3.11/ensurepip
 COPY --from=builder /opt/venv /opt/venv
+# Remove embedded bootstrap wheels from virtualenv tooling; runtime does not create venvs.
+RUN /opt/venv/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' && \
+    find /opt/venv /usr/local/lib/python3.11 -type f -name 'setuptools-70.3.0*.whl' -print -delete && \
+    /opt/venv/bin/python -c "import setuptools; print(setuptools.__version__)"
 COPY . .
 RUN addgroup -S appuser && adduser -S -G appuser appuser && chown -R appuser:appuser /app
 USER appuser
