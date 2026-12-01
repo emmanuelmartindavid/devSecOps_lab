@@ -71,7 +71,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Bandit SAST
-        run: bandit -r app/ -x app/test_main.py,app/test_db.py,app/test_auth.py,app/test_incidents.py,app/test_webhooks.py,app/test_postgres.py -f json -o bandit-report.json
+        run: bandit -r app/ -x app/test_main.py,app/test_db.py,app/test_auth.py,app/test_incidents.py,app/test_webhooks.py,app/test_postgres.py,app/test_rate_limit.py -f json -o bandit-report.json
 
       - name: Show Bandit findings
         if: always()
