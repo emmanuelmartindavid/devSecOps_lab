@@ -62,7 +62,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Bandit SAST
-        run: bandit -r app/ -x app/test_main.py,app/test_db.py -f json -o bandit-report.json
+        run: bandit -r app/ -x app/test_main.py,app/test_db.py,app/test_auth.py -f json -o bandit-report.json
 
       - name: Upload Bandit report
         uses: actions/upload-artifact@v4
