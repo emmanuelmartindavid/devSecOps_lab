@@ -14,7 +14,11 @@ COPY --from=builder /opt/venv /opt/venv
 RUN /opt/venv/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' && \
     find /opt/venv /usr/local/lib/python3.11 -type f -name 'setuptools-70.3.0*.whl' -print -delete && \
     /opt/venv/bin/python -c "import setuptools; print(setuptools.__version__)"
-COPY . .
+COPY app ./app
+COPY migrations ./migrations
+COPY alembic.ini ./alembic.ini
+# Verify runtime dependencies without copying CI workspace or tool caches.
+RUN python -m pip check && python -c "import fastapi, sqlalchemy, psycopg, alembic"
 RUN addgroup -S appuser && adduser -S -G appuser appuser && chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8000
