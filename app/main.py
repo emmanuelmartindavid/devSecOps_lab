@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from .auth import router as auth_router
 from .config import Settings
 from .db import create_session_factory
+from .incidents import router as incidents_router
 from .routes import router
 
 
@@ -13,6 +14,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.session_factory = create_session_factory(settings.database_url)
     application.include_router(router)
     application.include_router(auth_router)
+    application.include_router(incidents_router)
     return application
 
 
