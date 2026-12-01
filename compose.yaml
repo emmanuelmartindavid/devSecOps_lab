@@ -15,6 +15,7 @@ services:
   api:
     build: .
     environment:
+      SECUREOPS_WEBHOOK_SECRET: ${SECUREOPS_WEBHOOK_SECRET:-}
       SECUREOPS_JWT_SECRET: ${SECUREOPS_JWT_SECRET:?Set SECUREOPS_JWT_SECRET}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
     depends_on:
