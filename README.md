@@ -89,8 +89,12 @@ docker run -p 8000:8000 devsecops-lab
 
 ## SecureOps persistence (phase 2)
 
-Local PostgreSQL demo: set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (URL format: `postgresql+psycopg://secureops:<url-encoded-password>@db:5432/secureops`), then run `docker compose up --build`. Compose applies Alembic migrations before starting the API. For local development without Compose, SQLite is the default; run `alembic upgrade head`. Run `pytest app/ -v` for regression and SQLite migration tests. PostgreSQL integration verification is still required. No incident API is exposed yet. See [roadmap](docs/roadmap.md).
+Local PostgreSQL demo: set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (URL format: `postgresql+psycopg://secureops:<url-encoded-password>@db:5432/secureops`), then run `docker compose up --build`. Compose applies Alembic migrations before starting the API. For local development without Compose, SQLite is the default; run `alembic upgrade head`. Run `pytest app/ -v` for regression and SQLite migration tests. PostgreSQL integration verification is still required.  See [roadmap](docs/roadmap.md).
 
 ## Authentication (phase 3)
 
 Generate a random signing secret with `python -c "import secrets; print(secrets.token_hex(32))"` and set `SECUREOPS_JWT_SECRET` in your environment. Apply migrations, then run `python -m app.create_user admin --role admin` (or prefix with `docker compose exec api` for Compose). Passwords are entered interactively. POST JSON username and password to /auth/login, then send the access token as an Authorization Bearer header to /auth/me or /auth/admin. Tokens expire after 30 minutes. No public registration is enabled.
+
+## Incident management (phase 4)
+
+Authenticated users can list and read incidents and audit events. Admins and analysts can create incidents, assign or unassign eligible users and transition open incidents to investigating, then resolved. Only admins can reopen resolved incidents. Severity values: low, medium, high, critical. List endpoints support limit and offset; incident listing also supports status and severity filters. Audit events are written in the same transaction as changes. See /docs for request schemas. PostgreSQL concurrency validation remains pending.
