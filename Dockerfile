@@ -8,7 +8,7 @@ RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir --upgra
 FROM python:3.11-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
-RUN apk upgrade --no-cache && python -m pip install --no-cache-dir --upgrade setuptools && rm -rf /usr/local/lib/python3.11/ensurepip
+RUN apk upgrade --no-cache && python -m pip install --no-cache-dir --upgrade pip setuptools && rm -rf /usr/local/lib/python3.11/ensurepip
 COPY --from=builder /opt/venv /opt/venv
 # Remove embedded bootstrap wheels from virtualenv tooling; runtime does not create venvs.
 RUN /opt/venv/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' && \
@@ -18,7 +18,8 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./alembic.ini
 # Verify runtime dependencies without copying CI workspace or tool caches.
-RUN python -m pip check && python -c "import fastapi, sqlalchemy, psycopg, alembic"
+RUN python -m pip check && python -c "import fastapi, sqlalchemy, psycopg, alembic" && \
+    find / -iname '*setuptools*' -print 2>/dev/null | sort
 RUN addgroup -S appuser && adduser -S -G appuser appuser && chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8000
