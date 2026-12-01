@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from .auth import router as auth_router
+from .db import create_session_factory
 from .config import Settings
 from .routes import router
 
@@ -8,7 +10,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     application = FastAPI(title=settings.app_name)
     application.state.settings = settings
+    application.state.session_factory = create_session_factory(settings.database_url)
     application.include_router(router)
+    application.include_router(auth_router)
     return application
 
 
