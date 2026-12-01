@@ -18,6 +18,10 @@ RUN pip install --no-cache-dir --upgrade pip setuptools wheel==0.46.2 jaraco.con
 
 COPY --from=builder /install /usr/local
 
+# Upgrade packaging tools after copying dependencies to avoid restoring old versions.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
+    python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1'
+
 COPY . .
 
 RUN useradd --create-home appuser && \
