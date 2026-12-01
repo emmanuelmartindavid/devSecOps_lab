@@ -47,7 +47,7 @@ def login(data: LoginRequest, request: Request):
              "iss": "secureops", "aud": "secureops-api"},
             key, algorithm="HS256",
         )
-        return {"access_token": token, "token_type": "bearer", "expires_in": 1800}
+        return {"access_token": token, "token_type": "bearer", "expires_in": 1800}  # nosec B105 - OAuth token type, not a secret
 
 
 def current_user(
@@ -81,7 +81,7 @@ def require_roles(*roles: str):
 
 
 @router.get("/me")
-def me(user: User = Depends(current_user)):
+def me(user: Annotated[User, Depends(current_user)]):
     return {"id": user.id, "username": user.username, "role": user.role}
 
 
