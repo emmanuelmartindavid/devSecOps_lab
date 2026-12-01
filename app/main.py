@@ -1,12 +1,15 @@
 from fastapi import FastAPI
 
-app = FastAPI()
+from .config import Settings
+from .routes import router
 
-@app.get("/")
-def read_root():
-    return {"status": "success", "message": "DevSecOps Pipeline Active"}
 
-@app.get("/health")
-def health_check():
-    return {"status": "healthy"}
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    application = FastAPI(title=settings.app_name)
+    application.state.settings = settings
+    application.include_router(router)
+    return application
 
+
+app = create_app()
