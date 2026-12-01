@@ -64,6 +64,10 @@ jobs:
       - name: Run Bandit SAST
         run: bandit -r app/ -x app/test_main.py,app/test_db.py,app/test_auth.py -f json -o bandit-report.json
 
+      - name: Show Bandit findings
+        if: always()
+        run: jq '.results' bandit-report.json
+
       - name: Upload Bandit report
         uses: actions/upload-artifact@v4
         if: always()
