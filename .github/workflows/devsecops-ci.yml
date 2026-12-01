@@ -43,7 +43,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Tests
-        run: pytest app/test_main.py -v
+        run: pytest app/ -v
 
   sast:
     runs-on: ubuntu-latest
@@ -62,7 +62,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Bandit SAST
-        run: bandit -r app/ -x app/test_main.py -f json -o bandit-report.json
+        run: bandit -r app/ -x app/test_main.py,app/test_db.py -f json -o bandit-report.json
 
       - name: Upload Bandit report
         uses: actions/upload-artifact@v4
