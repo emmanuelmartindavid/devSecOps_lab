@@ -12,7 +12,7 @@ def test_incident_lifecycle(page):
     expect(page.get_by_role("heading", name="Incident queue")).to_be_visible()
     page.get_by_label("Title", exact=True).fill("Synthetic suspicious login")
     create_form = page.locator("form").filter(has=page.get_by_role("button", name="Create incident"))
-    create_form.get_by_label("Severity", exact=True).select_option("high")
+    create_form.locator('select[name="severity"]').select_option("high")
     page.get_by_label("Description").fill("Synthetic browser test fixture")
     page.get_by_role("button", name="Create incident").click()
     expect(page.get_by_role("heading", name=re.compile("Synthetic suspicious login"))).to_be_visible()
