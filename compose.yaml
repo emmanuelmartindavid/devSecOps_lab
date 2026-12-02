@@ -14,6 +14,14 @@ services:
       retries: 10
   api:
     build: .
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
     environment:
       SECUREOPS_WEBHOOK_SECRET: ${SECUREOPS_WEBHOOK_SECRET:-}
       SECUREOPS_JWT_SECRET: ${SECUREOPS_JWT_SECRET:?Set SECUREOPS_JWT_SECRET}
@@ -31,6 +39,14 @@ services:
       - "127.0.0.1:8000:8000"
   worker:
     build: .
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
     depends_on:
