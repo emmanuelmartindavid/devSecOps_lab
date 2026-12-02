@@ -5,7 +5,7 @@ Local React and TypeScript workspace for the authenticated FastAPI incident API.
 Requires Node.js 22.12+.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -16,4 +16,4 @@ npm run build
 npm audit --audit-level=high
 ```
 
-This is a local development/demo interface. Production same-origin serving, TLS, a committed dependency lockfile and browser end-to-end tests are follow-up work. Do not expose the Vite server publicly.
+The root Docker Compose stack also serves the built frontend at http://127.0.0.1:5173 using an unprivileged Nginx container and a same-origin API proxy. Stop the Compose dashboard before running Vite on the same port. The committed npm lockfile is used by CI and the container build. Public production deployment requires TLS and a hardened gateway; do not expose the local demo publicly.
