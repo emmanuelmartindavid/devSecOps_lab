@@ -175,3 +175,51 @@ jobs:
         env:
           SECUREOPS_TEST_POSTGRES_URL: postgresql+psycopg://secureops@localhost:5432/secureops_test
         run: pytest app/test_postgres.py -v
+
+  monitoring-smoke:
+    runs-on: ubuntu-latest
+    needs: [docker-build-and-scan]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Compose, Prometheus and Grafana
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          export SECUREOPS_JWT_SECRET=$(openssl rand -hex 32)
+          export SECUREOPS_WEBHOOK_SECRET=$(openssl rand -hex 32)
+          export GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 32)
+          export DATABASE_URL="postgresql+psycopg://secureops:${POSTGRES_PASSWORD}@db:5432/secureops"
+          for secret in "$POSTGRES_PASSWORD" "$SECUREOPS_JWT_SECRET" "$SECUREOPS_WEBHOOK_SECRET" "$GRAFANA_ADMIN_PASSWORD" "$DATABASE_URL"; do
+            echo "::add-mask::$secret"
+          done
+          trap 'docker compose --profile monitoring down -v --remove-orphans' EXIT
+          docker compose --profile monitoring up --build --wait --wait-timeout 180
+          curl -fsS http://127.0.0.1:8000/ready | jq -e '.status == "ready"'
+          curl -fsS http://127.0.0.1:8000/metrics | grep 'secureops_webhook_events'
+          wait_for() {
+            for attempt in $(seq 1 30); do
+              if "$@"; then return 0; fi
+              sleep 3
+            done
+            return 1
+          }
+          prometheus_scrapes() {
+            curl -fsS -G http://127.0.0.1:9090/api/v1/query \
+              --data-urlencode 'query=secureops_webhook_events{status="pending"}' |
+              jq -e '.status == "success" and (.data.result | length > 0)' >/dev/null
+          }
+          grafana_dashboard() {
+            curl -fsS -u "admin:$GRAFANA_ADMIN_PASSWORD" \
+              http://127.0.0.1:3000/api/dashboards/uid/secureops |
+              jq -e '.dashboard.uid == "secureops" and (.dashboard.panels | length == 4)' >/dev/null
+          }
+          wait_for prometheus_scrapes
+          wait_for grafana_dashboard
+          curl -fsS -u "admin:$GRAFANA_ADMIN_PASSWORD" \
+            http://127.0.0.1:3000/api/datasources/uid/secureops-prometheus |
+            jq -e '.type == "prometheus"'
+          docker compose logs --no-color api | grep '"request_id"'
