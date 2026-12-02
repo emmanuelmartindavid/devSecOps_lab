@@ -1,0 +1,63 @@
+name: Browser integration
+on:
+  pull_request:
+    branches: ["main"]
+    paths: ["frontend/**", "app/**", "tests/browser/**", ".github/workflows/browser-ci.yml", "requirements*.txt", "migrations/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pytest-playwright
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend install --no-audit --no-fund
+          npm --prefix frontend run build
+      - name: Validate browser workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DATABASE_URL="sqlite:///$RUNNER_TEMP/browser.db"
+          export SECUREOPS_JWT_SECRET=$(openssl rand -hex 32)
+          export BROWSER_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          export BROWSER_VIEWER_PASSWORD=$(openssl rand -hex 24)
+          for secret in "$SECUREOPS_JWT_SECRET" "$BROWSER_ADMIN_PASSWORD" "$BROWSER_VIEWER_PASSWORD"; do
+            echo "::add-mask::$secret"
+          done
+          alembic upgrade head
+          python - <<'PY'
+          import os
+          from app.auth import password_hasher
+          from app.db import create_session_factory
+          from app.models import User
+          factory = create_session_factory(os.environ["DATABASE_URL"])
+          with factory.begin() as session:
+              for role in ("admin", "viewer"):
+                  session.add(User(username=f"demo-{role}", role=role,
+                      password_hash=password_hasher.hash(os.environ[f"BROWSER_{role.upper()}_PASSWORD"])))
+          factory.kw["bind"].dispose()
+          PY
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          npm --prefix frontend run preview -- --port 5173 --strictPort > "$RUNNER_TEMP/ui.log" 2>&1 &
+          ui_pid=$!
+          trap 'kill "$api_pid" "$ui_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/ready
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ > /dev/null
+          pytest tests/browser/ -v --browser chromium
