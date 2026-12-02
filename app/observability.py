@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .models import WebhookEvent
 
 router = APIRouter()
-logger = logging.getLogger("secureops.requests")
+logger = logging.getLogger("uvicorn.error.secureops.requests")
 
 
 class Observability:
