@@ -27,7 +27,7 @@ jobs:
         run: |
           pip install -r requirements.txt pytest-playwright
           python -m playwright install --with-deps chromium
-          npm --prefix frontend install --no-audit --no-fund
+          npm --prefix frontend ci --no-audit --no-fund
           npm --prefix frontend run build
       - name: Validate browser workflow
         shell: bash
@@ -60,4 +60,11 @@ jobs:
           trap 'kill "$api_pid" "$ui_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/ready
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ > /dev/null
+          mkdir -p browser-artifacts
+          export BROWSER_ARTIFACT_DIR="$PWD/browser-artifacts"
           pytest tests/browser/ -v --browser chromium
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: secureops-demo-screenshot
+          path: browser-artifacts/
