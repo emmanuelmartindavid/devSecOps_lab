@@ -21,6 +21,8 @@ def test_incident_lifecycle(page):
     page.get_by_role("button", name="Move to resolved").click()
     expect(page.get_by_role("button", name="Move to open")).to_be_visible()
     expect(page.locator(".history").get_by_text("status_changed", exact=True)).to_have_count(2)
+    if artifact_dir := os.environ.get("BROWSER_ARTIFACT_DIR"):
+        page.screenshot(path=os.path.join(artifact_dir, "incident-workspace.png"), full_page=True)
     page.get_by_role("button", name="Sign out").click()
     expect(page.get_by_role("heading", name="Security workspace")).to_be_visible()
     page.get_by_label("Username").fill("demo-viewer")
