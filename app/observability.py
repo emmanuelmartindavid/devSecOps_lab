@@ -5,8 +5,11 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
-from sqlalchemy import text
+from sqlalchemy import func, select, text
+
 from sqlalchemy.exc import SQLAlchemyError
+
+from .models import WebhookEvent
 
 router = APIRouter()
 logger = logging.getLogger("secureops.requests")
@@ -42,7 +45,22 @@ class Observability:
 
 @router.get("/metrics", include_in_schema=False)
 def metrics(request: Request):
-    return Response(generate_latest(request.app.state.observability.registry),
+    registry = request.app.state.observability.registry
+    from prometheus_client import Gauge
+
+    snapshot = CollectorRegistry()
+    gauge = Gauge("secureops_webhook_events", "Durable webhook events by status",
+                  ["status"], registry=snapshot)
+    try:
+        with request.app.state.session_factory() as session:
+            counts = dict(session.execute(
+                select(WebhookEvent.status, func.count()).group_by(WebhookEvent.status)
+            ).all())
+        for status in ("pending", "processed", "failed"):
+            gauge.labels(status).set(counts.get(status, 0))
+    except SQLAlchemyError:
+        return Response(status_code=503)
+    return Response(generate_latest(registry) + generate_latest(snapshot),
                     media_type=CONTENT_TYPE_LATEST)
 
 
