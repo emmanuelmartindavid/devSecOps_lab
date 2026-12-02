@@ -221,6 +221,8 @@ jobs:
               http://127.0.0.1:3000/api/dashboards/uid/secureops |
               jq -e '.dashboard.uid == "secureops" and (.dashboard.panels | length == 4)' >/dev/null
           }
+          curl -fsS http://127.0.0.1:5173/ | grep '<title>SecureOps'
+          curl -fsS http://127.0.0.1:5173/api/ready | jq -e '.status == "ready"'
           wait_for prometheus_scrapes
           wait_for grafana_dashboard
           curl -fsS -u "admin:$GRAFANA_ADMIN_PASSWORD" \
