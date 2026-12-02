@@ -106,3 +106,7 @@ Set SECUREOPS_WEBHOOK_SECRET to an independently generated random secret of at l
 ## Security hardening (phase 6)
 
 CI audits runtime dependencies, scans repository secrets and container vulnerabilities, publishes a CycloneDX SBOM, and tests concurrent workers against a disposable PostgreSQL database. API and worker containers use read-only filesystems, limited temporary storage, dropped capabilities and no-new-privileges. Login requests are limited to 10 per minute per client IP and webhook requests to 120 per minute. Limits are process-local, use bounded memory, and reset on restart; deploy a shared gateway limiter for multiple replicas. Configure trusted proxy handling explicitly before exposing the API. The PostgreSQL integration test must only target a dedicated disposable database because it downgrades migrations to base.
+
+## Local observability
+
+Set GRAFANA_ADMIN_PASSWORD to a strong unique password before running `docker compose --profile monitoring up --build`. Grafana is available at http://localhost:3000 and Prometheus at http://localhost:9090. The SecureOps dashboard is provisioned automatically. `/ready` checks database connectivity; `/metrics` exposes process-local HTTP metrics and database-backed webhook counts. Request logs include generated correlation IDs without request bodies or credentials. Keep metrics and monitoring interfaces private; the Compose ports bind to loopback. Multi-replica aggregation and monitoring-stack image audits are not covered by the current API CI.
