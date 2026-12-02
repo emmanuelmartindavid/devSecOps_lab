@@ -4,9 +4,15 @@ from time import perf_counter
 from uuid import uuid4
 
 from fastapi import APIRouter, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 from sqlalchemy import func, select, text
-
 from sqlalchemy.exc import SQLAlchemyError
 
 from .models import WebhookEvent
@@ -46,7 +52,6 @@ class Observability:
 @router.get("/metrics", include_in_schema=False)
 def metrics(request: Request):
     registry = request.app.state.observability.registry
-    from prometheus_client import Gauge
 
     snapshot = CollectorRegistry()
     gauge = Gauge("secureops_webhook_events", "Durable webhook events by status",
