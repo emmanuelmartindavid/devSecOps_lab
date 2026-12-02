@@ -27,7 +27,7 @@ flowchart LR
 
 ## Quick start
 
-Install Docker with Compose and Node.js 22.12+ for the frontend. From the repository root, in a POSIX shell:
+Install Docker with Compose and OpenSSL. Node.js is only needed for frontend development. From the repository root, in a POSIX shell:
 
 ```sh
 export POSTGRES_PASSWORD=$(openssl rand -hex 32)
@@ -41,13 +41,7 @@ docker compose exec api python -m app.create_user admin --role admin
 
 Use a unique interactive password. Preserve the environment secrets securely if reusing the database volume; generating a new PostgreSQL password does not change an initialized database's password.
 
-In another terminal:
-
-```sh
-cd frontend
-npm install
-npm run dev
-```
+The built dashboard starts with the Compose stack; no separate Node.js process is necessary.
 
 | Interface | Local URL |
 |---|---|
@@ -77,7 +71,7 @@ Roles: viewer (read), analyst (create, assign, progress), admin (also reopen res
 
 ## Quality and security
 
-The GitHub Actions pipeline checks Ruff, pytest, Bandit, PostgreSQL migrations and concurrent workers, runtime dependency advisories, repository secrets, Docker build and Trivy HIGH/CRITICAL findings. It produces a CycloneDX SBOM and verifies the complete monitoring stack with disposable credentials and volumes. Dashboard CI compiles TypeScript/Vite and audits npm dependencies.
+The GitHub Actions pipeline checks Ruff, pytest, Bandit, PostgreSQL migrations and concurrent workers, runtime dependency advisories, repository secrets, Docker build and Trivy HIGH/CRITICAL findings. It produces a CycloneDX SBOM and verifies the complete monitoring stack with disposable credentials and volumes. Dashboard CI installs from the npm lockfile, compiles TypeScript/Vite, audits npm dependencies and scans the frontend container.
 
 For backend development: install requirements.txt in a virtual environment, run `alembic upgrade head`, and use `pytest app/ -v`. PostgreSQL integration tests require a dedicated disposable database because migrations are downgraded to base.
 
@@ -87,6 +81,6 @@ Send JSON with event_key, title, severity and optional description. Set X-Timest
 
 ## Deployment boundaries
 
-This is a local portfolio project, not a production security service. API and worker containers are non-root with read-only filesystems, dropped capabilities and no-new-privileges. Login and webhook rate limits are per process. Keep API metrics and monitoring ports private. Use TLS, a properly configured gateway, shared rate limiting, secret management and backup procedures for real deployments. Monitoring images are not covered by the API image audit. The frontend uses a local Vite proxy; production serving, committed dependency locks, browser tests and failed-webhook replay remain follow-up work. Never use real incident or customer data in the demo.
+This is a local portfolio project, not a production security service. API and worker containers are non-root with read-only filesystems, dropped capabilities and no-new-privileges. Login and webhook rate limits are per process. Keep API metrics and monitoring ports private. Use TLS, a properly configured gateway, shared rate limiting, secret management and backup procedures for real deployments. Monitoring images are not covered by the API image audit. The frontend uses an unprivileged Nginx container and a same-origin API proxy; the npm lockfile pins the frontend dependency graph. The API rate limiter sees proxy traffic as a shared client unless trusted proxy handling is configured. Python dependency locking, production deployment hardening and failed-webhook replay remain follow-up work. Never use real incident or customer data in the demo.
 
 See [roadmap](docs/roadmap.md) and [frontend documentation](frontend/README.md).
