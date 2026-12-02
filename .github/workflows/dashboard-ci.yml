@@ -25,13 +25,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install --no-audit --no-fund
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dashboard-lockfile
-          path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Build dashboard image
+        run: docker build -t secureops-dashboard:ci .
+      - name: Scan dashboard runtime image
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: secureops-dashboard:ci
+          format: table
+          exit-code: "1"
+          severity: HIGH,CRITICAL
       - uses: actions/upload-artifact@v4
         with:
           name: dashboard-build
