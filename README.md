@@ -83,4 +83,6 @@ Send JSON with event_key, title, severity and optional description. Set X-Timest
 
 This is a local portfolio project, not a production security service. API and worker containers are non-root with read-only filesystems, dropped capabilities and no-new-privileges. Login and webhook rate limits are per process. Keep API metrics and monitoring ports private. Use TLS, a properly configured gateway, shared rate limiting, secret management and backup procedures for real deployments. Monitoring images are not covered by the API image audit. The frontend uses an unprivileged Nginx container and a same-origin API proxy; the npm lockfile pins the frontend dependency graph. The API rate limiter sees proxy traffic as a shared client unless trusted proxy handling is configured. Python dependency locking, production deployment hardening and failed-webhook replay remain follow-up work. Never use real incident or customer data in the demo.
 
+For synthetic fixtures and a walkthrough, see [demo guide](docs/demo.md). Browser CI runs the incident lifecycle against Chromium and publishes a screenshot artifact.
+
 See [roadmap](docs/roadmap.md) and [frontend documentation](frontend/README.md).
